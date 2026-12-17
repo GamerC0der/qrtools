@@ -1,18 +1,41 @@
 <!doctype html>
 <meta charset="utf-8">
+<title>QR Tools</title>
 <style>
+  body { display: flex; margin: 0; min-height: 100vh; }
+  nav { width: 180px; padding: 16px; border-right: 1px solid #ccc; box-sizing: border-box; }
+  nav ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  nav li { margin: 6px 0; }
+  main { flex: 1; padding: 16px; }
+  section[hidden] { display: none; }
   @media (prefers-color-scheme: dark) {
     html { background: #1e1e1e; color: #eee; color-scheme: dark; }
     textarea { background: #2a2a2a; color: #eee; }
+    nav { border-right-color: #444; }
   }
 </style>
-<textarea id="t" placeholder="https://www.example.org" rows="1" cols="40" style="resize:none;overflow:hidden;display:block;font:inherit;padding:4px;box-sizing:border-box;max-width:100%"></textarea>
-<canvas id="c" style="display:block;margin-top:12px"></canvas>
-<span id="g" hidden>
-  <select id="f"><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
-  <button id="d">Download</button>
-  <button id="o">Open in New Tab</button>
-</span>
+<nav>
+  <strong>Tools</strong>
+  <ul>
+    <li><a href="#generator">QR Code Generator</a></li>
+    <li><a href="#reader">QR Code Reader</a></li>
+  </ul>
+</nav>
+<main>
+  <section id="generator">
+    <textarea id="t" placeholder="https://www.example.org" rows="1" cols="40" style="resize:none;overflow:hidden;display:block;font:inherit;padding:4px;box-sizing:border-box;max-width:100%"></textarea>
+    <canvas id="c" style="display:block;margin-top:12px"></canvas>
+    <span id="g" hidden>
+      <select id="f"><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
+      <button id="d">Download</button>
+      <button id="o">Open in New Tab</button>
+    </span>
+  </section>
+  <section id="reader" hidden>
+    <input id="u" type="file" accept="image/*">
+    <p id="rs"></p>
+  </section>
+</main>
 <script src="qr.js"></script>
 <script>
   var pending = 0;
@@ -50,5 +73,27 @@
     w.document.write('<title>QR code</title><img src="' + c.toDataURL(type, 0.92) + '">');
     w.document.close();
   });
-  fit();
+
+  var detector = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  u.addEventListener('change', async function () {
+    var file = u.files[0];
+    if (!file) return;
+    if (!detector) { rs.textContent = 'QR reading is not supported in this browser.'; return; }
+    rs.textContent = 'Reading...';
+    try {
+      var codes = await detector.detect(await createImageBitmap(file));
+      rs.textContent = codes.length ? codes.map(function (x) { return x.rawValue; }).join('\n') : 'No QR code found.';
+    } catch (e) {
+      rs.textContent = 'Could not read that file.';
+    }
+  });
+
+  function show() {
+    var isReader = location.hash === '#reader';
+    generator.hidden = isReader;
+    reader.hidden = !isReader;
+    if (!isReader) fit();
+  }
+  window.addEventListener('hashchange', show);
+  show();
 </script>
