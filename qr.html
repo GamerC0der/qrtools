@@ -2,7 +2,10 @@
 <meta charset="utf-8">
 <textarea id="t" placeholder="Text or URL" rows="1" cols="40" style="resize:none;overflow:hidden;display:block;font:inherit;padding:4px;box-sizing:border-box;max-width:100%"></textarea>
 <canvas id="c" style="display:block;margin-top:12px"></canvas>
-<button id="d" hidden>Download as PNG</button>
+<span id="g" hidden>
+  <select id="f"><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
+  <button id="d">Download</button>
+</span>
 <script src="qr.js"></script>
 <script>
   var pending = 0;
@@ -14,9 +17,9 @@
     pending = 0;
     if (t.value) {
       QRCode.toCanvas(c, t.value);
-      d.hidden = false;
+      g.hidden = false;
     } else {
-      d.hidden = true;
+      g.hidden = true;
     }
   }
   t.addEventListener('input', function () {
@@ -25,9 +28,11 @@
   });
   d.addEventListener('click', function () {
     if (!t.value) return;
+    var type = f.value === 'jpeg' ? 'image/jpeg' : 'image/png';
+    var ext = f.value === 'jpeg' ? 'jpeg' : 'png';
     var a = document.createElement('a');
-    a.download = 'qr.png';
-    a.href = c.toDataURL('image/png');
+    a.download = 'qr.' + ext;
+    a.href = c.toDataURL(type, 0.92);
     a.click();
   });
   fit();
