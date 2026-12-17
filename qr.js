@@ -109,17 +109,40 @@ var QRCode = (function () {
     (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0
   ];
 
+  var FINDER_A = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+  var FINDER_B = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+
+  function linePenalty(line, n) {
+    var p = 0, run = 1, c, k, ma, mb, prev = line[0];
+    for (c = 1; c < n; c++) {
+      if (line[c] === prev) run++;
+      else { if (run >= 5) p += run - 2; run = 1; prev = line[c]; }
+    }
+    if (run >= 5) p += run - 2;
+    for (c = 0; c <= n - 11; c++) {
+      ma = mb = true;
+      for (k = 0; k < 11 && (ma || mb); k++) {
+        if (line[c + k] !== FINDER_A[k]) ma = false;
+        if (line[c + k] !== FINDER_B[k]) mb = false;
+      }
+      if (ma || mb) p += 40;
+    }
+    return p;
+  }
+
   function penalty(m) {
-    var n = m.length, p = 0, dark = 0, r, c, t, s;
+    var n = m.length, p = 0, dark = 0, r, c, t, line = new Array(n);
     for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
       if (m[r][c]) dark++;
       if (r < n - 1 && c < n - 1 && m[r][c] === m[r][c + 1] && m[r][c] === m[r + 1][c] && m[r][c] === m[r + 1][c + 1]) p += 3;
     }
-    for (t = 0; t < 2; t++) for (r = 0; r < n; r++) {
-      s = '';
-      for (c = 0; c < n; c++) s += (t ? m[c][r] : m[r][c]) ? '1' : '0';
-      s.replace(/(.)\1{4,}/g, z => { p += 3 + z.length - 5; return z; });
-      for (c = 0; c <= n - 11; c++) if (/^(10111010000|00001011101)/.test(s.substr(c))) p += 40;
+    for (r = 0; r < n; r++) {
+      for (c = 0; c < n; c++) line[c] = m[r][c] ? 1 : 0;
+      p += linePenalty(line, n);
+    }
+    for (c = 0; c < n; c++) {
+      for (r = 0; r < n; r++) line[r] = m[r][c] ? 1 : 0;
+      p += linePenalty(line, n);
     }
     return p + Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
   }
@@ -154,7 +177,8 @@ var QRCode = (function () {
 
   function toCanvas(canvas, text) {
     var m = encode(text), n = m.length, q = 4, mg = 4, ctx = canvas.getContext('2d'), r, c;
-    canvas.width = canvas.height = (n + 2 * mg) * q;
+    var size = (n + 2 * mg) * q;
+    if (canvas.width !== size) canvas.width = canvas.height = size;
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#000';
     for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (m[r][c]) ctx.fillRect((c + mg) * q, (r + mg) * q, q, q);
