@@ -5,6 +5,7 @@
 <span id="g" hidden>
   <select id="f"><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
   <button id="d">Download</button>
+  <button id="o">Open in New Tab</button>
 </span>
 <script src="qr.js"></script>
 <script>
@@ -34,6 +35,14 @@
     a.download = 'qr.' + ext;
     a.href = c.toDataURL(type, 0.92);
     a.click();
+  });
+  o.addEventListener('click', function () {
+    if (!t.value) return;
+    var type = f.value === 'jpeg' ? 'image/jpeg' : 'image/png';
+    var w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write('<title>QR code</title><img src="' + c.toDataURL(type, 0.92) + '">');
+    w.document.close();
   });
   fit();
 </script>
