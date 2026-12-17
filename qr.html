@@ -8,6 +8,11 @@
   nav li { margin: 6px 0; }
   main { flex: 1; padding: 16px; }
   section[hidden] { display: none; }
+  #u { display: none; }
+  #drop { display: block; max-width: 400px; padding: 32px; border: 2px dashed #888; border-radius: 8px; text-align: center; cursor: pointer; }
+  #drop.over { border-color: #4a90e2; }
+  #pv { max-width: 240px; margin-top: 12px; }
+  #rs { margin-top: 12px; font-family: monospace; white-space: pre-wrap; word-break: break-all; }
   @media (prefers-color-scheme: dark) {
     html { background: #1e1e1e; color: #eee; color-scheme: dark; }
     textarea { background: #2a2a2a; color: #eee; }
@@ -32,7 +37,10 @@
     </span>
   </section>
   <section id="reader" hidden>
-    <input id="u" type="file" accept="image/*">
+    <label id="drop">Drop an image here or click to choose
+      <input id="u" type="file" accept="image/*">
+    </label>
+    <img id="pv" alt="" hidden>
     <p id="rs"></p>
   </section>
 </main>
@@ -75,9 +83,10 @@
   });
 
   var detector = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
-  u.addEventListener('change', async function () {
-    var file = u.files[0];
-    if (!file) return;
+  async function readFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    pv.src = URL.createObjectURL(file);
+    pv.hidden = false;
     if (!detector) { rs.textContent = 'QR reading is not supported in this browser.'; return; }
     rs.textContent = 'Reading...';
     try {
@@ -86,6 +95,14 @@
     } catch (e) {
       rs.textContent = 'Could not read that file.';
     }
+  }
+  u.addEventListener('change', function () { readFile(u.files[0]); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('over');
+    readFile(e.dataTransfer.files[0]);
   });
 
   function show() {
